@@ -7,7 +7,6 @@ import uuid
 import concurrent.futures
 import atexit
 
-from design_agent import DesignSystemAgent
 from downloader import WebsiteDownloader, get_site_name, robust_rmtree
 
 app = Flask(__name__)
@@ -201,57 +200,6 @@ def start_download():
     thread = threading.Thread(target=process_download, args=(session_id, url), daemon=False)
     thread.start()
     return jsonify({"session_id": session_id})
-
-
-@app.route("/upload-design", methods=["POST"])
-def upload_design():
-    """Upload an HTML file and generate a design system from it."""
-    if "file" not in request.files:
-        return jsonify({"error": "No file part"}), 400
-
-    file = request.files["file"]
-    if file.filename == "":
-        return jsonify({"error": "No selected file"}), 400
-
-    if not file.filename.lower().endswith(".html"):
-        return jsonify({"error": "Invalid file type. Please upload an HTML file."}), 400
-
-    session_id = str(uuid.uuid4())
-    upload_dir = os.path.join(DOWNLOAD_FOLDER, session_id)
-    output_path = os.path.join(upload_dir, "design-system.html")
-    os.makedirs(upload_dir, exist_ok=True)
-
-    try:
-        file_path = os.path.join(upload_dir, "reference.html")
-        file.save(file_path)
-
-        with open(file_path, "r", encoding="utf-8") as handle:
-            html_content = handle.read()
-
-        agent = DesignSystemAgent()
-        success, message = agent.run(html_content, output_path)
-
-        if not success:
-            return jsonify({"error": message}), 500
-
-        download_results[session_id] = {
-            "status": "complete",
-            "file_path": output_path,
-            "filename": "design-system.html",
-            "created_at": time.time(),
-            "stage": "complete",
-            "root_dir": upload_dir,
-            "logs": [message],
-        }
-        return jsonify({"session_id": session_id, "message": "Design system generated!"})
-    except UnicodeDecodeError:
-        return jsonify(
-            {
-                "error": "Nao foi possivel ler o HTML enviado. Salve o arquivo em UTF-8 e tente novamente."
-            }
-        ), 400
-    except Exception as exc:
-        return jsonify({"error": f"Erro ao processar o HTML: {exc}"}), 500
 
 
 @app.route("/stream/<session_id>")

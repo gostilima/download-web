@@ -201,108 +201,21 @@
             text-decoration: none;
         }
 
-        .tabs {
-            display: flex;
-            margin-bottom: 2rem;
-            background: #f0f2f5;
-            padding: 5px;
-            border-radius: 12px;
-        }
-
-        .tab {
-            flex: 1;
-            padding: 10px;
-            text-align: center;
-            cursor: pointer;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            color: #666;
-            transition: all 0.2s;
-        }
-
-        .tab.active {
-            background: white;
-            color: #4a6cf7;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        }
-
-        .view {
-            display: none;
-        }
-
-        .view.active {
-            display: block;
-        }
-
-        .file-upload-wrapper {
-            border: 2px dashed #e0e0e0;
-            border-radius: 12px;
-            padding: 2rem;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            display: block;
-        }
-
-        .file-upload-wrapper:hover {
-            border-color: #4a6cf7;
-            background: rgba(74, 108, 247, 0.02);
-        }
-
-        .file-upload-wrapper i {
-            font-size: 2rem;
-            color: #4a6cf7;
-            margin-bottom: 1rem;
-            display: block;
-            font-style: normal;
-        }
-
-        #fileInput {
-            display: none;
-        }
-
-        .file-info {
-            margin-top: 10px;
-            font-size: 0.85rem;
-            color: #666;
-        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Website Suite</h1>
-        <p class="subtitle">Ferramentas para baixar replicas e gerar design systems.</p>
+        <h1>Website Downloader</h1>
+        <p class="subtitle">Baixe uma replica funcional do site e acompanhe todo o progresso da extracao.</p>
 
-        <div class="tabs">
-            <div class="tab active" onclick="switchTab('downloader')">Downloader</div>
-            <div class="tab" onclick="switchTab('design')">Design Agent</div>
+        <div class="input-group">
+            <input type="url" id="urlInput" placeholder="https://exemplo.com" required>
         </div>
 
-        <div id="downloaderView" class="view active">
-            <div class="input-group">
-                <input type="url" id="urlInput" placeholder="https://exemplo.com" required>
-            </div>
-
-            <button id="downloadBtn" onclick="startDownload()">
-                <span id="btnText">Baixar replica</span>
-                <div class="spinner" id="btnSpinner" style="display: none;"></div>
-            </button>
-        </div>
-
-        <div id="designView" class="view">
-            <label for="fileInput" class="file-upload-wrapper">
-                <i>[HTML]</i>
-                <span>Arraste ou clique para enviar um arquivo HTML</span>
-                <div id="fileName" class="file-info">Nenhum arquivo selecionado</div>
-                <input type="file" id="fileInput" accept=".html" onchange="updateFileName()">
-            </label>
-
-            <button id="buildDesignBtn" onclick="buildDesignSystem()" style="margin-top: 1rem;">
-                <span id="designBtnText">Gerar design system</span>
-                <div class="spinner" id="designSpinner" style="display: none;"></div>
-            </button>
-        </div>
+        <button id="downloadBtn" onclick="startDownload()">
+            <span id="btnText">Baixar replica</span>
+            <div class="spinner" id="btnSpinner" style="display: none;"></div>
+        </button>
 
         <div class="log-container" id="logContainer"></div>
 
@@ -322,81 +235,12 @@
         let lastReportedStage = null;
         let lastRenderedLogCount = 0;
 
-        function switchTab(tab) {
-            document.querySelectorAll('.tab').forEach(element => element.classList.remove('active'));
-            document.querySelectorAll('.view').forEach(element => element.classList.remove('active'));
-
-            if (tab === 'downloader') {
-                document.querySelector('.tab:nth-child(1)').classList.add('active');
-                document.getElementById('downloaderView').classList.add('active');
-            } else {
-                document.querySelector('.tab:nth-child(2)').classList.add('active');
-                document.getElementById('designView').classList.add('active');
-            }
-
-            hideSuccess();
-            clearLogs();
-        }
-
-        function updateFileName() {
-            const input = document.getElementById('fileInput');
-            const nameDisplay = document.getElementById('fileName');
-            nameDisplay.textContent = input.files.length > 0 ? input.files[0].name : 'Nenhum arquivo selecionado';
-        }
-
         async function parseJsonResponse(response) {
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
                 throw new Error(data.error || 'Erro inesperado no servidor');
             }
             return data;
-        }
-
-        function buildDesignSystem() {
-            const fileInput = document.getElementById('fileInput');
-            if (fileInput.files.length === 0) {
-                alert('Por favor, selecione um arquivo HTML');
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
-
-            setDesignLoading(true);
-            clearLogs();
-            hideSuccess();
-            addLog('Enviando arquivo...');
-
-            fetch('/upload-design', {
-                method: 'POST',
-                body: formData
-            })
-                .then(parseJsonResponse)
-                .then(data => {
-                    addLog(data.message);
-                    triggerDownload(data.session_id);
-                    showSuccess(data.session_id);
-                    setDesignLoading(false);
-                })
-                .catch(error => {
-                    addLog('Erro: ' + error.message);
-                    setDesignLoading(false);
-                });
-        }
-
-        function setDesignLoading(loading) {
-            const btn = document.getElementById('buildDesignBtn');
-            const btnText = document.getElementById('designBtnText');
-            const spinner = document.getElementById('designSpinner');
-            const logContainer = document.getElementById('logContainer');
-
-            btn.disabled = loading;
-            spinner.style.display = loading ? 'block' : 'none';
-            btnText.textContent = loading ? 'Processando IA...' : 'Gerar design system';
-
-            if (loading) {
-                logContainer.classList.add('active');
-            }
         }
 
         function startDownload() {
